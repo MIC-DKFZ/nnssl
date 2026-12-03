@@ -25,6 +25,32 @@ To fine-tune nnFoundation on your own downstream tasks, use one of our dedicated
 - **Classification:** [image_classification -- nnFoundation](https://github.com/MIC-DKFZ/image_classification/blob/master/docs/nnfoundation.md)
 - **Report generation:** [3d_report_generation](https://github.com/MIC-DKFZ/3d_report_generation)
 
+### Frozen embeddings
+
+We do not recommend freezing the encoders: medical tasks require utmost precision, which warrants the additional cost of full fine-tuning (see the repositories above), and MAE-pretrained models are known to perform best when fully fine-tuned. If you do use frozen features, follow the recipe below, since MAE features are sensitive to where they are taken from.
+
+To get one feature vector per image from the frozen models (e.g. for linear probing or kNN), run
+
+```bash
+nnssl_extract_embeddings -i /path/to/images/ -o embeddings.npz --features vit
+```
+
+| `--features` | Model | Feature | Dims |
+|---|---|---|---|
+| `cnn` | nnFoundationCNN | encoder stages 2, 3 and 4, averaged within the 8 octants of the input | 3,584 |
+| `vit` | nnFoundationViT | mean and std over tokens of encoder blocks 32, 36 and 40, each L2-normalised | 6,336 |
+
+Images are used at their own spacing, z-scored and centre cropped / padded to 192³ (`--resize` resizes the whole image to 192³ instead; `--no-normalize` skips the z-scoring for images that are already normalised, e.g. z-scored on the full scan before cropping a region of interest). The checkpoints are downloaded from Hugging Face unless `-c` points to a local `checkpoint_final.pth`. The output is a `.npz` file with the arrays `names` and `features`.
+
+Linear probing on [CT-RATE](https://huggingface.co/datasets/ibrahimhamamci/CT-RATE) (18 abnormalities, one logistic regression per abnormality; macro-averaged AUROC and AP on the 1,564 scans of the official validation set, one reconstruction per scan):
+
+| `--features` | Dims | AUROC | AP |
+|---|---|---|---|
+| `cnn` | 3,584 | 80.9 | 51.7 |
+| `vit` | 6,336 | 83.7 | 57.1 |
+
+The CT-RATE volumes were resampled to 1 mm, z-scored, cropped to the lungs and resized to 192³ (`--resize --no-normalize`); the regularisation was chosen on 2,330 volumes held out from the training set.
+
 ## OpenMind
 
 This repository also holds the code for *An OpenMind for 3D medical vision self-supervised learning*, the benchmark study of 3D SSL pre-training methods that `nnssl` grew out of.
