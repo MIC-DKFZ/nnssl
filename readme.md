@@ -42,14 +42,14 @@ nnssl_extract_embeddings -i /path/to/images/ -o embeddings.npz --features vit
 
 Images are used at their own spacing, z-scored and centre cropped / padded to 192³ (`--resize` resizes the whole image to 192³ instead; `--no-normalize` skips the z-scoring for images that are already normalised, e.g. z-scored on the full scan before cropping a region of interest). The checkpoints are downloaded from Hugging Face unless `-c` points to a local `checkpoint_final.pth`. The output is a `.npz` file with the arrays `names` and `features`.
 
-Linear probing on [CT-RATE](https://huggingface.co/datasets/ibrahimhamamci/CT-RATE) (18 abnormalities, one logistic regression per abnormality; macro-averaged AUROC and AP on the 1,564 scans of the official validation set, one reconstruction per scan):
+Linear probing on chest CT ([CT-RATE](https://huggingface.co/datasets/ibrahimhamamci/CT-RATE), 18 abnormalities) and abdominal CT (Merlin, 30 findings), with one logistic regression per finding and macro-averaged AUROC and AP on the test set:
 
-| `--features` | Dims | AUROC | AP |
-|---|---|---|---|
-| `cnn` | 3,584 | 80.9 | 51.7 |
-| `vit` | 6,336 | 83.7 | 57.1 |
+| `--features` | Dims | CT-RATE AUROC | CT-RATE AP | Merlin AUROC | Merlin AP |
+|---|---|---|---|---|---|
+| `cnn` | 3,584 | 80.9 | 51.7 | 80.0 | 38.5 |
+| `vit` | 6,336 | 83.7 | 57.1 | 81.6 | 41.7 |
 
-The CT-RATE volumes were resampled to 1 mm, z-scored, cropped to the lungs and resized to 192³ (`--resize --no-normalize`); the regularisation was chosen on 2,330 volumes held out from the training set.
+The CT-RATE volumes were resampled to 1 mm, z-scored, cropped to the lungs and resized to 192³ (`--resize --no-normalize`); the regularisation was chosen on 2,330 volumes held out from the training set, and the test set is the 1,564 scans of the official validation set (one reconstruction per scan). The Merlin volumes were cropped to the foreground bounding box of the already normalised nnU-Net preprocessed images and resized to 192³ (`--resize --no-normalize`); training, validation and test use the Merlin split (15,308 / 5,055 / 5,125 volumes).
 
 ## OpenMind
 
